@@ -7,18 +7,25 @@ require "rdkafka"
 require "timeout"
 require "uri"
 require_relative "emailer_double"
-require_relative "kafka_stack"
 require_relative "../../lib/dont_forget/suggestion_consumer"
 
-# The Kafka stack, the Emailer double and the consumer process for the Don't Forget service tests. The stack and the
-# double start once per suite. Each example starts the consumer process, and stops it before the example ends.
+# The Kafka stack, the Emailer double and the Karafka process for the Don't Forget service tests. The stack and the
+# process start once per suite, from spec_helper. The Collector is pointed at the stack's broker and registry.
 module SuggestionSupport
   ROOT = File.expand_path("../..", __dir__).freeze
   SCHEMAS_PATH = File.join(ROOT, "schemas").freeze
-  SERVER_PATH = File.join(ROOT, "server.rb").freeze
-  LOG_PATH = File.join(ROOT, "tmp", "karafka-service-tests.log").freeze
+  KARAFKA_RUNNER = File.join(ROOT, "spec", "support", "karafka_under_test.rb").freeze
+  LOG_PATH = File.join(ROOT, "tmp", "karafka-under-test.log").freeze
   HEALTH_PORT = 8083
   TOPIC = DontForget::SuggestionConsumer::TOPIC
+
+  # The Proxy settings that route DontForget -> Emailer through the Proxy. The names match the other Don't Forget demos.
+  PROXY_CONFIG = {
+    "proxy.namesOfSourceApps.Emailer/email" => "DontForget",
+    "proxy.proxiedAppNames.Emailer/email" => "ORG_ctm_01m2zttafctbr81r36aem7z8qw:Emailer",
+    "proxy.proxiedApps.Emailer/email" => "http://host.docker.internal:#{EmailerDouble::PORT}/Emailer/email",
+  }.freeze
+
 
   class << self
     attr_reader :stack, :double
@@ -27,7 +34,7 @@ module SuggestionSupport
       return if @stack
 
       Rdkafka::Config.logger = Logger.new(nil)
-      @stack = KafkaStack::Stack.start
+      @stack = Deployagram::Kafka::Stack.start_for(Deployagram::RSpec.suite.environment.logger_client)
       create_topic
       @double = EmailerDouble.new.start
     end
@@ -44,7 +51,7 @@ module SuggestionSupport
       stack.bootstrap_servers
     end
 
-    # Writes a suggestion to the topic, encoded with its Avro schema.
+    # Writes a suggestion to the topic, encoded with its Avro schema, as the other demos' producers do.
     def publish_suggestion(message)
       encoder = AvroTurf::Messaging.new(registry_url: stack.schema_registry_url, schemas_path: SCHEMAS_PATH,
                                         logger: Logger.new(nil))
@@ -55,27 +62,6 @@ module SuggestionSupport
       producer.produce(topic: TOPIC, payload: value).wait
     ensure
       producer&.close
-    end
-
-    # Runs the application's own server, which runs the consumer, in its own process.
-    def start_consumer
-      FileUtils.mkdir_p(File.dirname(LOG_PATH))
-      @consumer_pid = Process.spawn(consumer_env, RbConfig.ruby, SERVER_PATH,
-                                    chdir: ROOT, out: LOG_PATH, err: [:child, :out])
-      wait_until_healthy
-    end
-
-    # Asks the consumer to stop, as a deployment does, and kills it if it has not stopped in 30 seconds.
-    def stop_consumer
-      return unless @consumer_pid
-
-      Process.kill("TERM", @consumer_pid) if consumer_running?
-      deadline = Time.now + 30
-      sleep 0.2 while consumer_running? && Time.now < deadline
-      Process.kill("KILL", @consumer_pid) if consumer_running?
-      @consumer_pid = nil
-    rescue Errno::ESRCH
-      @consumer_pid = nil
     end
 
     private
@@ -90,11 +76,28 @@ module SuggestionSupport
       admin&.close
     end
 
+    public
+
+    # Runs the Karafka server in its own process, as it runs in production, with the recorder subscribed. Each
+    # example starts it, and stops it before the example ends, so the record of the consumed message is made
+    # under that example's marker.
+    def start_consumer
+      FileUtils.mkdir_p(File.dirname(LOG_PATH))
+      @consumer_pid = Process.spawn(consumer_env, RbConfig.ruby, KARAFKA_RUNNER,
+                                    chdir: ROOT, out: LOG_PATH, err: [:child, :out])
+      wait_until_healthy
+    end
+
+    private
+
     def consumer_env
+      environment = Deployagram::RSpec.suite.environment
       {
         "KAFKA_BROKERS" => brokers,
         "SCHEMA_REGISTRY_URL" => stack.schema_registry_url,
-        "EMAILER_BASE_URL" => "http://localhost:#{EmailerDouble::PORT}",
+        # The consumer calls the Emailer through the Proxy, which forwards to the double.
+        "EMAILER_BASE_URL" => environment.proxy.url,
+        "DEPLOYAGRAM_LOGGER_URL" => environment.logger.url,
         "HEALTH_PORT" => HEALTH_PORT.to_s,
       }
     end
@@ -126,6 +129,21 @@ module SuggestionSupport
       Process.waitpid(@consumer_pid, Process::WNOHANG).nil?
     rescue Errno::ECHILD
       false
+    end
+
+    public
+
+    # Asks the consumer to stop, as a deployment does, and kills it if it has not stopped in 30 seconds.
+    def stop_consumer
+      return unless @consumer_pid
+
+      Process.kill("TERM", @consumer_pid) if consumer_running?
+      deadline = Time.now + 30
+      sleep 0.2 while consumer_running? && Time.now < deadline
+      Process.kill("KILL", @consumer_pid) if consumer_running?
+      @consumer_pid = nil
+    rescue Errno::ESRCH
+      @consumer_pid = nil
     end
   end
 end

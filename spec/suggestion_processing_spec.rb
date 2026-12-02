@@ -22,7 +22,7 @@ RSpec.describe "SuggestionProcessingTest" do
   it "sendsAnEmailForEachSuggestion" do
     given_the_consumer_is_running
     given_a_suggestion_is_on_the_topic
-    then_the_email_is_sent_to_the_emailer
+    then_the_email_is_sent_through_the_proxy
   end
 
   def given_the_consumer_is_running
@@ -33,7 +33,9 @@ RSpec.describe "SuggestionProcessingTest" do
     SuggestionSupport.publish_suggestion(suggestion_message)
   end
 
-  def then_the_email_is_sent_to_the_emailer
+  # The consumer reads the message, and the call to the Emailer goes through the Proxy, which records it. The
+  # consumer is stopped once the email has arrived, so its record of the message is made before the example ends.
+  def then_the_email_is_sent_through_the_proxy
     email = SuggestionSupport.double.next_email(timeout: 60)
     SuggestionSupport.stop_consumer
     expect(email).to eq(expected_email)

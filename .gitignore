@@ -1,7 +1,7 @@
 .bundle/
 vendor/
+.env
+.deployagram
 tmp/
 log/
 .idea/
-.env
-.deployagram

@@ -8,6 +8,20 @@ GEM
       excon (>= 0.104, < 2)
     base64 (0.3.0)
     bigdecimal (4.1.3)
+    deployagram-core (0.1.0)
+      deployagram-logger-client (= 0.1.0)
+    deployagram-environment (0.1.1)
+      deployagram-core (= 0.1.0)
+      deployagram-logger-client (= 0.1.0)
+    deployagram-kafka (0.1.2)
+      deployagram-environment (= 0.1.1)
+      deployagram-logger-client (= 0.1.0)
+    deployagram-karafka (0.1.2)
+      deployagram-kafka (= 0.1.2)
+    deployagram-logger-client (0.1.0)
+    deployagram-rspec (0.1.1)
+      deployagram-core (= 0.1.0)
+      deployagram-environment (= 0.1.1)
     diff-lcs (1.6.2)
     dotenv (3.2.0)
     excon (1.12.0)
@@ -22,7 +36,7 @@ GEM
     ffi (1.17.4-x86_64-darwin)
     ffi (1.17.4-x86_64-linux-gnu)
     ffi (1.17.4-x86_64-linux-musl)
-    json (3.2.0)
+    json (3.1.0)
     karafka (2.6.1)
       karafka-core (>= 2.6.2, < 2.7.0)
       karafka-rdkafka (>= 0.28.0)
@@ -117,6 +131,12 @@ DEPENDENCIES
   avro_turf
   base64
   bigdecimal
+  deployagram-core (= 0.1.0)
+  deployagram-environment (= 0.1.1)
+  deployagram-kafka (= 0.1.2)
+  deployagram-karafka (= 0.1.2)
+  deployagram-logger-client (= 0.1.0)
+  deployagram-rspec (= 0.1.1)
   dotenv
   karafka (~> 2.5)
   logger
@@ -129,6 +149,12 @@ CHECKSUMS
   avro_turf (1.20.2) sha256=2bc1e8fa549cdf818433e0a2c727aa1548d24f6af245e64a229c6e618b0f51fc
   base64 (0.3.0) sha256=27337aeabad6ffae05c265c450490628ef3ebd4b67be58257393227588f5a97b
   bigdecimal (4.1.3) sha256=61ebe1e5e559bdc3cc6f2c0ee7f427321fc838f59611c294356eb04d6e21cf66
+  deployagram-core (0.1.0) sha256=aed94d4f7b18d94bf084e1dfb4fd63e1c499f26b25ec56f9f06fdd8bcd76bfe9
+  deployagram-environment (0.1.1) sha256=bb36240739ac86bb07d7596c76a19b49d097f72943a082ae553f82d5792739ee
+  deployagram-kafka (0.1.2) sha256=8461597dc2e6e490671bc3ab1f332dd0f67d73220f05136c65cfcea42d24c55e
+  deployagram-karafka (0.1.2) sha256=c41c9cd65e1301cd26945bba52f4fa9494b6e95d3a15597325212225da335870
+  deployagram-logger-client (0.1.0) sha256=01c10af447c35057a93d5e481e29511161e4a285c5e9a2472010f534a76a5a22
+  deployagram-rspec (0.1.1) sha256=97d30450ae7d5155bf15c6473f78e3144b7b039ac34d5d2f3a5c42d610bde6da
   diff-lcs (1.6.2) sha256=9ae0d2cba7d4df3075fe8cd8602a8604993efc0dfa934cff568969efb1909962
   dotenv (3.2.0) sha256=e375b83121ea7ca4ce20f214740076129ab8514cd81378161f11c03853fe619d
   excon (1.12.0) sha256=ce2f4f12a44278479d132a94db544e42cb0683230a467ce80529b4ac805c579e
@@ -143,7 +169,7 @@ CHECKSUMS
   ffi (1.17.4-x86_64-darwin) sha256=aa70390523cf3235096cf64962b709b4cfbd5c082a2cb2ae714eb0fe2ccda496
   ffi (1.17.4-x86_64-linux-gnu) sha256=9d3db14c2eae074b382fa9c083fe95aec6e0a1451da249eab096c34002bc752d
   ffi (1.17.4-x86_64-linux-musl) sha256=3fdf9888483de005f8ef8d1cf2d3b20d86626af206cbf780f6a6a12439a9c49e
-  json (3.2.0) sha256=4a4e222a9ee6ffb296ab3171b6b39d85fec83afc4e7b57eee17edf68c74aec87
+  json (3.1.0) sha256=3ce7ccf8fde58960177a3a756c31f292a4c1e1dedee884547096a5b0604e3bd8
   karafka (2.6.1) sha256=a442ae87e5c3db5d38583151a51c8afcff27ce2d0bcb72b150ef15cdb0df91cb
   karafka-core (2.6.9) sha256=af621329eec711dbb6e6f1921e2c78a8e41ab34e33e299de4b9f2207557bed0c
   karafka-rdkafka (0.32.2) sha256=32a97470f47ed75e8bef57a82593bb17c8b9f813a4aa833615dec9727c938093
